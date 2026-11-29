@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { KnowledgeBase } from "@/services/knowledgeService";
+import { areAllAvailableSelected, selectAllAvailable } from "./knowledgeBaseSelection";
 
 interface KnowledgeBaseMultiSelectProps {
   knowledgeBases: KnowledgeBase[];
@@ -64,7 +65,8 @@ export function KnowledgeBaseMultiSelect({
     onChange(value.filter((item) => item !== collectionName));
   };
 
-  const selectAll = () => onChange(knowledgeBases.map((item) => item.collectionName));
+  const availableNames = knowledgeBases.map((item) => item.collectionName);
+  const selectAll = () => onChange(selectAllAvailable(value, availableNames));
   const clearAll = () => onChange([]);
 
   return (
@@ -152,7 +154,7 @@ export function KnowledgeBaseMultiSelect({
               <button
                 type="button"
                 className="font-medium text-indigo-600 transition-colors hover:text-indigo-700 disabled:opacity-40"
-                disabled={value.length === knowledgeBases.length}
+                disabled={areAllAvailableSelected(value, availableNames)}
                 onClick={selectAll}
               >
                 全选
