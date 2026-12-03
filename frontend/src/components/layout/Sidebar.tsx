@@ -35,6 +35,7 @@ import { Loading } from "@/components/common/Loading";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStore } from "@/stores/chatStore";
+import { isRowEnter } from "@/utils/keyboard";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -291,7 +292,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                           onClose();
                         }}
                         onKeyDown={(event) => {
-                          if (event.key === "Enter") {
+                          if (isRowEnter(event)) {
                             selectSession(session.id).catch(() => null);
                             navigate(`/chat/${session.id}`);
                             onClose();

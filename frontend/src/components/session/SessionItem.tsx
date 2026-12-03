@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatTimestamp, truncate } from "@/utils/helpers";
 import type { Session } from "@/types";
+import { isRowEnter } from "@/utils/keyboard";
 
 interface SessionItemProps {
   session: Session;
@@ -24,7 +25,7 @@ export function SessionItem({ session, active, onSelect, onDelete }: SessionItem
       role="button"
       tabIndex={0}
       onKeyDown={(event) => {
-        if (event.key === "Enter") onSelect();
+        if (isRowEnter(event)) onSelect();
       }}
     >
       <div className="min-w-0">
