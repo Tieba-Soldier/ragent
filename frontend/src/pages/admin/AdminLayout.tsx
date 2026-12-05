@@ -49,6 +49,7 @@ import {
   type KnowledgeDocumentSearchItem
 } from "@/services/knowledgeService";
 import { Avatar } from "@/components/common/Avatar";
+import { settleSearchResults } from "./adminSearchResults";
 
 type MenuChild = {
   path: string;
@@ -234,20 +235,14 @@ export function AdminLayout() {
     let active = true;
     const handle = window.setTimeout(() => {
       setSearchLoading(true);
-      Promise.all([
+      settleSearchResults(
         getKnowledgeBases(1, 6, keyword),
         searchKnowledgeDocuments(keyword, 6)
-      ])
-        .then(([kbData, docData]) => {
+      )
+        .then(({ knowledgeBases, documents }) => {
           if (!active) return;
-          setKbOptions(kbData || []);
-          setDocOptions(docData || []);
-        })
-        .catch(() => {
-          if (active) {
-            setKbOptions([]);
-            setDocOptions([]);
-          }
+          setKbOptions(knowledgeBases);
+          setDocOptions(documents);
         })
         .finally(() => {
           if (active) {
