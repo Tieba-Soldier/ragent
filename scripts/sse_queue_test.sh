@@ -185,28 +185,29 @@ echo -e "${YELLOW}${BOLD}🚀 Launching ${CONCURRENCY} concurrent SSE streams...
 echo ""
 
 START_TIME=$(date +%s)
+worker_pids=()
 
-# ==================== 核心业务逻辑（完全不变）====================
+# ==================== 核心业务逻辑 ====================
 for i in $(seq 1 "${CONCURRENCY}"); do
   (
     echo -e "${CYAN}⚡${RESET} Worker #${i} ${GRAY}[PID: $$]${RESET} spawned"
 
-    curl -G -N --no-buffer \
+    if curl -G -N --no-buffer \
       "${AUTH_HEADER[@]}" \
       --data-urlencode "question=${QUESTION}_${i}" \
       ${CONVERSATION_ID:+--data-urlencode "conversationId=${CONVERSATION_ID}"} \
       --data-urlencode "deepThinking=false" \
       "${BASE_URL}/rag/v3/chat" 2>/dev/null | \
       perl -ne 'use Time::HiRes qw(gettimeofday); use POSIX qw(strftime); chomp; my ($s,$us)=gettimeofday; my $ts=strftime("%Y-%m-%d %H:%M:%S", localtime($s)); printf "[%s.%03d] %s\n", $ts, $us/1000, $_;' \
-      > "${LOG_DIR}/ragent_chat_${i}.log"
-
-    EXIT_CODE=$?
-    if [[ $EXIT_CODE -eq 0 ]]; then
+      > "${LOG_DIR}/ragent_chat_${i}.log"; then
       echo -e "${GREEN}✓${RESET} Worker #${i} completed successfully"
     else
+      EXIT_CODE=$?
       echo -e "${RED}✗${RESET} Worker #${i} failed with exit code ${EXIT_CODE}"
+      exit "$EXIT_CODE"
     fi
   ) &
+  worker_pids+=("$!")
   sleep 0.1
 done
 
@@ -214,7 +215,12 @@ echo ""
 echo -e "${YELLOW}⏳ Streaming in progress... waiting for completion${RESET}"
 echo ""
 
-wait
+failed_workers=0
+for pid in "${worker_pids[@]}"; do
+  if ! wait "$pid"; then
+    ((failed_workers+=1))
+  fi
+done
 
 END_TIME=$(date +%s)
 TOTAL_TIME=$((END_TIME - START_TIME))
@@ -291,6 +297,10 @@ for i in $(seq 1 "${CONCURRENCY}"); do
 done
 
 echo ""
+if ((failed_workers > 0)); then
+  echo -e "${RED}${BOLD}✗ ${failed_workers} of ${CONCURRENCY} streams failed${RESET}"
+  exit 1
+fi
 echo -e "${GREEN}${BOLD}✓ All streams completed!${RESET}"
 echo ""
 echo -e "${GRAY}${DIM}────────────────────────────────────────${RESET}"
