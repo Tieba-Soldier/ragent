@@ -4,25 +4,25 @@ const TOKEN_KEY = "ragent_token";
 const USER_KEY = "ragent_user";
 const THEME_KEY = "ragent_theme";
 
-function safeGet(key: string) {
+function safeGet(key: string, session = false) {
   try {
-    return window.localStorage.getItem(key);
+    return (session ? window.sessionStorage : window.localStorage).getItem(key);
   } catch {
     return null;
   }
 }
 
-function safeSet(key: string, value: string) {
+function safeSet(key: string, value: string, session = false) {
   try {
-    window.localStorage.setItem(key, value);
+    (session ? window.sessionStorage : window.localStorage).setItem(key, value);
   } catch {
     return;
   }
 }
 
-function safeRemove(key: string) {
+function safeRemove(key: string, session = false) {
   try {
-    window.localStorage.removeItem(key);
+    (session ? window.sessionStorage : window.localStorage).removeItem(key);
   } catch {
     return;
   }
@@ -30,16 +30,21 @@ function safeRemove(key: string) {
 
 export const storage = {
   getToken(): string | null {
-    return safeGet(TOKEN_KEY);
+    return safeGet(TOKEN_KEY, true) ?? safeGet(TOKEN_KEY);
   },
-  setToken(token: string) {
-    safeSet(TOKEN_KEY, token);
+  setToken(token: string, remember = true) {
+    safeRemove(TOKEN_KEY);
+    safeRemove(TOKEN_KEY, true);
+    safeRemove(USER_KEY);
+    safeRemove(USER_KEY, true);
+    safeSet(TOKEN_KEY, token, !remember);
   },
   clearToken() {
     safeRemove(TOKEN_KEY);
+    safeRemove(TOKEN_KEY, true);
   },
   getUser(): User | null {
-    const raw = safeGet(USER_KEY);
+    const raw = safeGet(USER_KEY, Boolean(safeGet(TOKEN_KEY, true)));
     if (!raw) return null;
     try {
       return JSON.parse(raw) as User;
@@ -48,14 +53,17 @@ export const storage = {
     }
   },
   setUser(user: User) {
-    safeSet(USER_KEY, JSON.stringify(user));
+    safeSet(USER_KEY, JSON.stringify(user), Boolean(safeGet(TOKEN_KEY, true)));
   },
   clearUser() {
     safeRemove(USER_KEY);
+    safeRemove(USER_KEY, true);
   },
   clearAuth() {
     safeRemove(TOKEN_KEY);
+    safeRemove(TOKEN_KEY, true);
     safeRemove(USER_KEY);
+    safeRemove(USER_KEY, true);
   },
   getTheme(): string | null {
     return safeGet(THEME_KEY);
