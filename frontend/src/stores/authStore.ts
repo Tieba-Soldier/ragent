@@ -14,7 +14,7 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, remember: boolean) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   fetchCurrentUser: () => Promise<void>;
@@ -25,7 +25,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   token: storage.getToken(),
   isAuthenticated: Boolean(storage.getToken()),
   isLoading: false,
-  login: async (username, password) => {
+  login: async (username, password, remember) => {
     set({ isLoading: true });
     try {
       const data = await loginRequest(username, password);
@@ -36,7 +36,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: data.token,
         avatar: data.avatar
       };
-      storage.setToken(user.token);
+      storage.setToken(user.token, remember);
       storage.setUser(user);
       setAuthToken(user.token);
       set({ user, token: user.token, isAuthenticated: true });

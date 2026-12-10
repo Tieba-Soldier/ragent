@@ -23,10 +23,7 @@ export function LoginPage() {
       return;
     }
     try {
-      await login(form.username.trim(), form.password.trim());
-      if (!remember) {
-        // 如需仅在内存中保存登录态，可在此扩展。
-      }
+      await login(form.username.trim(), form.password.trim(), remember);
       navigate("/chat");
     } catch (err) {
       setError((err as Error).message || "登录失败，请稍后重试。");
