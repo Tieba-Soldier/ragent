@@ -36,6 +36,7 @@ import type { KnowledgeBase } from "@/services/knowledgeService";
 import { getKnowledgeBases } from "@/services/knowledgeService";
 import { getErrorMessage } from "@/utils/error";
 import { KnowledgeBaseMultiSelect } from "./KnowledgeBaseMultiSelect";
+import { loadIntentEditorData } from "./loadIntentEditorData";
 
 const ROOT_PARENT = "__ROOT__";
 
@@ -255,12 +256,12 @@ export function IntentEditPage() {
     const loadTree = async () => {
       try {
         setLoading(true);
-        const [treeData, knowledgeBaseData] = await Promise.all([
-          getIntentTree(),
-          getKnowledgeBases()
-        ]);
-        setTree(treeData || []);
-        setKnowledgeBases(knowledgeBaseData || []);
+        const data = await loadIntentEditorData(getIntentTree, getKnowledgeBases);
+        setTree(data.tree || []);
+        setKnowledgeBases(data.knowledgeBases || []);
+        if (data.knowledgeBasesUnavailable) {
+          toast.warning("知识库列表加载失败，仍可编辑意图节点");
+        }
       } catch (error) {
         toast.error(getErrorMessage(error, "加载意图节点失败"));
         console.error(error);
